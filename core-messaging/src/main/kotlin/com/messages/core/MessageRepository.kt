@@ -2376,7 +2376,80 @@ class MessageRepository private constructor(private val context: Context) {
         db.messages().markThreadRead(threadId, space)
         db.conversations().clearUnread(threadId, space)
         if (space == Spaces.NORMAL) {
-            runCatching {
+            val providerThreadIds = mutableSetOf<Long>()
+            if (threadId > 0) {
+                providerThreadIds.add(threadId)
+            }
+            val addresses = mutableSetOf<String>()
+            db.conversations().byThreadId(threadId, space)?.address?.let { addresses.add(it) }
+            addresses.addAll(db.messages().addressesForThread(threadId, space))
+            providerThreadIds.addAll(resolveProviderThreadIdsForAddresses(addresses))
+            updateTelephonyThreadsRead(providerThreadIds)
+        }
+    }
+
+    /**
+     * Marks all conversations in a category as read in Room and Telephony (NORMAL space only).
+     */
+    suspend fun markCategoryRead(category: String, space: String = Spaces.NORMAL) = withContext(Dispatchers.IO) {
+        if (space != Spaces.NORMAL) return@withContext
+        val threadIds = (db.conversations().threadIdsForCategory(category, Spaces.NORMAL) +
+            db.messages().threadIdsForCategory(category, Spaces.NORMAL)).toSet()
+        db.messages().markCategoryRead(category)
+        db.conversations().clearUnreadForCategory(category)
+        if (threadIds.isNotEmpty()) {
+            val providerThreadIds = mutableSetOf<Long>()
+            for (tid in threadIds) {
+                if (tid > 0) {
+                    providerThreadIds.add(tid)
+                }
+            }
+            val addresses = (db.conversations().addressesForCategory(category, Spaces.NORMAL) +
+                db.messages().addressesForCategory(category, Spaces.NORMAL)).toSet()
+            providerThreadIds.addAll(resolveProviderThreadIdsForAddresses(addresses))
+            updateTelephonyThreadsRead(providerThreadIds)
+        }
+    }
+
+    private fun isDefaultSmsApp(): Boolean {
+        return try {
+            Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun resolveProviderThreadIdsForAddresses(addresses: Collection<String>): Set<Long> {
+        val resolved = mutableSetOf<Long>()
+        for (rawAddr in addresses) {
+            if (rawAddr.isBlank()) continue
+            val candidates = listOf(rawAddr, FriendlySenderNames.cleanShortCode(rawAddr)).distinct()
+            for (candidate in candidates) {
+                if (candidate.isBlank()) continue
+                try {
+                    val recipients = recipientsOf(candidate)
+                    val tid = if (recipients.size > 1) {
+                        Telephony.Threads.getOrCreateThreadId(context, recipients.toSet())
+                    } else {
+                        Telephony.Threads.getOrCreateThreadId(context, candidate)
+                    }
+                    if (tid > 0) {
+                        resolved.add(tid)
+                    }
+                } catch (_: Throwable) {}
+            }
+        }
+        return resolved
+    }
+
+    private fun updateTelephonyThreadsRead(providerThreadIds: Collection<Long>) {
+        val validIds = providerThreadIds.filter { it > 0 }.distinct()
+        if (validIds.isEmpty()) return
+
+        try {
+            val chunks = validIds.chunked(500)
+            for (chunk in chunks) {
+                val inClause = chunk.joinToString(",")
                 val values = android.content.ContentValues().apply {
                     put(Telephony.Sms.READ, 1)
                     put(Telephony.Sms.SEEN, 1)
@@ -2384,8 +2457,8 @@ class MessageRepository private constructor(private val context: Context) {
                 context.contentResolver.update(
                     Telephony.Sms.CONTENT_URI,
                     values,
-                    "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.READ} = 0",
-                    arrayOf(threadId.toString()),
+                    "${Telephony.Sms.THREAD_ID} IN ($inClause) AND ${Telephony.Sms.READ} = 0",
+                    null,
                 )
                 val mmsValues = android.content.ContentValues().apply {
                     put(Telephony.Mms.READ, 1)
@@ -2394,40 +2467,18 @@ class MessageRepository private constructor(private val context: Context) {
                 context.contentResolver.update(
                     Telephony.Mms.CONTENT_URI,
                     mmsValues,
-                    "${Telephony.Mms.THREAD_ID} = ? AND ${Telephony.Mms.READ} = 0",
-                    arrayOf(threadId.toString()),
+                    "${Telephony.Mms.THREAD_ID} IN ($inClause) AND ${Telephony.Mms.READ} = 0",
+                    null,
                 )
             }
-        }
-    }
-
-    /**
-     * Marks all conversations in a category as read in Room and Telephony.
-     */
-    suspend fun markCategoryRead(category: String) = withContext(Dispatchers.IO) {
-        db.messages().markCategoryRead(category)
-        db.conversations().clearUnreadForCategory(category)
-        runCatching {
-            val values = android.content.ContentValues().apply {
-                put(Telephony.Sms.READ, 1)
-                put(Telephony.Sms.SEEN, 1)
+        } catch (e: SecurityException) {
+            if (!isDefaultSmsApp()) {
+                // Not the default SMS app; skip safely without error.
+            } else {
+                android.util.Log.w("MessageRepository", "SecurityException updating telephony provider despite being default SMS app", e)
             }
-            context.contentResolver.update(
-                Telephony.Sms.CONTENT_URI,
-                values,
-                "${Telephony.Sms.READ} = 0",
-                null,
-            )
-            val mmsValues = android.content.ContentValues().apply {
-                put(Telephony.Mms.READ, 1)
-                put(Telephony.Mms.SEEN, 1)
-            }
-            context.contentResolver.update(
-                Telephony.Mms.CONTENT_URI,
-                mmsValues,
-                "${Telephony.Mms.READ} = 0",
-                null,
-            )
+        } catch (t: Throwable) {
+            android.util.Log.w("MessageRepository", "Failed to update telephony provider read status", t)
         }
     }
 
