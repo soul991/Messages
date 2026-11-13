@@ -71,19 +71,7 @@ A comprehensive architecture, security, performance, and code-level audit was co
 
 ---
 
-### 6. PII Exposure in Unsorted Local SMS Dumps and Scratch Scripts
-- **Files Affected**:
-  - `d:\Istak\Messages\sms_raw_nosort.txt`
-  - `d:\Istak\Messages\PRIVATE_SMS_REVIEW/`
-  - `d:\Istak\Messages\sms_review_PRIVATE.xlsx`
-- **Issue Category**: Security & Privacy Vulnerability
-- **Severity**: High (Workspace Level)
-- **Description**: Real-world raw SMS logs, containing sensitive user numbers, verification codes, OTPs, and personal communications, were stored unencrypted in the root local workspace.
-- **Impact**: Accidental inclusion in git commits, workspace uploads, or public repositories would leak private user data.
-
----
-
-### 7. Frozen Background Retention and Cleanup Workers
+### 6. Frozen Background Retention and Cleanup Workers
 - **Files Affected**:
   - `core-messaging/src/main/kotlin/com/messages/core/cleanup/OtpCleanupWorker.kt`
   - `core-messaging/src/main/kotlin/com/messages/core/cleanup/SpamCleanupWorker.kt`
@@ -95,7 +83,7 @@ A comprehensive architecture, security, performance, and code-level audit was co
 
 ## Fixtures
 
-All identified code-level issues have been systematically addressed and verified with a 100% pass rate across the full Gradle unit test suite (184 tasks).
+All identified code-level issues have been systematically addressed and verified with a 100% pass rate across all unit test suites (821 tests across 121 test classes in :protection-engine, :core-messaging, and :app; 234 tasks reported in `./gradlew test --dry-run`).
 
 ### 1. Telephony Provider Read State Synchronization
 - **Cause & Missing Logic**: The application updated Room DB entities in `MessageDao` (`markThreadRead`) and `ConversationDao` (`clearUnread`), but omitted an IPC ContentResolver transaction to Android's system telephony provider.
@@ -126,7 +114,7 @@ All identified code-level issues have been systematically addressed and verified
     - `PROMO_KEYWORDS_REGEX`
     - `TRANSACTIONAL_GUARD_REGEX`
     - `EXPLICIT_OFFER_SIGNAL_REGEX`
-  - Replaced inline constructions with direct references to the precompiled companion objects, reducing heap allocations and optimizing classification throughput to sub-millisecond speeds.
+  - Replaced inline constructions with direct references to the precompiled companion objects, reducing heap allocations and optimizing classification throughput.
 
 ### 4. Unknown App Sources Permission Handling in In-App Updater
 - **Cause & Missing Logic**: The updater called `startActivity` directly without checking if the host application was authorized to install packages.
@@ -154,10 +142,9 @@ All identified code-level issues have been systematically addressed and verified
     - `channel_download_desc` ("Shows download progress when updating the app")
   - Updated `MessagesApp.createNotificationChannels()` to load channel names and descriptions via `getString(R.string...)`, fulfilling the V2-36 localization contract.
 
-### 6. Local Workspace Sanitation and Data Isolation Plan
-- **Cause & Missing Logic**: Unstructured accumulation of experimental datasets, charts, legacy zip files, and PII in the local directory.
-- **What Was Fixed / Plan**:
-  - Segregating the local workspace into three dedicated top-level directories:
-    1. `App Codebase`: Dedicated solely to the production Messages Android project.
-    2. `AI Layer`: Dedicated to ML models (`ngram_model.json`, candidate checkpoints), training pipelines, and legitimate training datasets.
-    3. `bin`: Safe holding area where all obsolete reports, duplicate zips, temporary artifacts, and raw scratch datasets are quarantined under the zero-deletion rule.
+---
+
+## Workspace Plan
+
+- **Status**: NOT DONE
+- **Description**: Segregation of the local workspace into dedicated top-level directories (`App Codebase`, `AI Layer`, `bin`) is a proposed operational reorganization and has not been executed. All scratch datasets, unreviewed dumps, and temporary artifacts remain quarantined locally outside version control under the zero-deletion rule.
