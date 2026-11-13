@@ -212,6 +212,8 @@ dependencies {
     // on devices without Play Store profile delivery.
     implementation(libs.androidx.profileinstaller)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     // V2-34: the receiver work budget is a coroutine policy — tested on virtual
     // time rather than by sleeping for eight seconds.
     testImplementation(libs.kotlinx.coroutines.test)
