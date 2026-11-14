@@ -1481,162 +1481,193 @@ private fun SearchPane(
     val searchListState = rememberLazyListState()
     val isScrolling = searchListState.isScrollInProgress
 
-    // Committed keyword chips — unlimited, each removable (§8.5.2).
-    if (chips.isNotEmpty()) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            chips.forEach { chip ->
-                InputChip(
-                    selected = true,
-                    onClick = { vm.removeChip(chip) },
-                    label = { Text(chip) },
-                    trailingIcon = {
-                        Icon(
-                            Icons.Filled.Close, contentDescription = stringResource(R.string.home_remove_chip, chip),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Committed keyword chips — unlimited, each removable (§8.5.2).
+        if (chips.isNotEmpty()) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                chips.forEach { chip ->
+                    InputChip(
+                        selected = true,
+                        onClick = { vm.removeChip(chip) },
+                        label = { Text(chip) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Filled.Close, contentDescription = stringResource(R.string.home_remove_chip, chip),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                }
             }
         }
-    }
 
-    // Label filter chips (OTP / Bank / Delivery / Travel / Bill) + suggestions.
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        itemsIndexed(SEARCH_LABELS) { index, (key, labelRes) ->
-            FilterChip(
-                selected = labelFilter == key,
-                onClick = { vm.setLabelFilter(if (labelFilter == key) null else key) },
-                label = { Text(stringResource(labelRes)) },
-                modifier = Modifier.searchCascadeEntrance(
-                    key = "label-$key",
-                    index = index,
-                    alreadyAnimatedKeys = alreadyAnimatedKeys,
-                    isScrolling = false,
-                ),
-            )
-        }
-    }
-
-    // Suggested chips extracted from the current result set (§8.5.2).
-    if (state.suggestedChips.isNotEmpty()) {
+        // Label filter chips (OTP / Bank / Delivery / Travel / Bill) + suggestions.
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         ) {
-            items(state.suggestedChips) { suggestion ->
-                AssistChip(
-                    onClick = { vm.addChip(suggestion) },
-                    label = { Text(suggestion) },
+            itemsIndexed(SEARCH_LABELS) { index, (key, labelRes) ->
+                FilterChip(
+                    selected = labelFilter == key,
+                    onClick = { vm.setLabelFilter(if (labelFilter == key) null else key) },
+                    label = { Text(stringResource(labelRes)) },
+                    modifier = Modifier.searchCascadeEntrance(
+                        key = "label-$key",
+                        index = index,
+                        alreadyAnimatedKeys = alreadyAnimatedKeys,
+                        isScrolling = false,
+                    ),
                 )
             }
         }
-    }
 
-    val hasQuery = state.activeKeywords.isNotEmpty()
-    if (!hasQuery) {
-        // Below the 3-char threshold: recent searches instead of results (§8.5.1).
-        val saved = remember { vm.savedSearches() }
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            if (typing.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.home_search_min_length),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
+        // Suggested chips extracted from the current result set (§8.5.2).
+        if (state.suggestedChips.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+            ) {
+                items(state.suggestedChips) { suggestion ->
+                    AssistChip(
+                        onClick = { vm.addChip(suggestion) },
+                        label = { Text(suggestion) },
+                    )
+                }
             }
-            if (saved.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.home_recent_searches),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    saved.forEach { combo ->
-                        AssistChip(
-                            onClick = { vm.applySavedSearch(combo) },
-                            label = { Text(combo.joinToString("  ")) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Filled.History, contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            },
+        }
+
+        val hasQuery = state.activeKeywords.isNotEmpty()
+        if (!hasQuery) {
+            // Below the 3-char threshold: recent searches instead of results (§8.5.1).
+            val saved by vm.savedSearches.collectAsStateWithLifecycle()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                if (typing.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.home_search_min_length),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                if (saved.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.home_recent_searches),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        IconButton(
+                            onClick = { vm.clearSearchHistory() },
+                            modifier = Modifier.size(28.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.home_clear_search_history),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        saved.forEach { combo ->
+                            InputChip(
+                                selected = false,
+                                onClick = { vm.applySavedSearch(combo) },
+                                label = { Text(combo.joinToString("  ")) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.History,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                                trailingIcon = {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = stringResource(R.string.home_clear_search_history),
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clickable { vm.removeSavedSearch(combo) },
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
+            return@Column
         }
-        return
-    }
 
-    if (state.results.isEmpty() && state.conversationMatches.isEmpty()) {
-        Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.home_search_no_match),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (state.results.isEmpty() && state.conversationMatches.isEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.home_search_no_match),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            return@Column
         }
-        return
-    }
 
-    // Results: ranked by match count then recency (done in the engine layer);
-    // Spam & Blocked surface under a separator (§6.2).
-    val (filtered, normal) = state.results.partition {
-        it.message.category == "SPAM" || it.message.category == "BLOCKED"
-    }
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = searchListState,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            // §8.5.3: conversations whose contact name / number matches ("mom").
-            if (state.conversationMatches.isNotEmpty()) {
-                item {
-                    SearchSectionHeader(stringResource(R.string.home_search_section_conversations))
-                }
-                itemsIndexed(state.conversationMatches, key = { _, it -> "conv-${it.threadId}" }) { index, conv ->
-                    val rowKey = "conv-${conv.threadId}"
-                    Box(Modifier.searchCascadeEntrance(rowKey, index, alreadyAnimatedKeys, isScrolling)) {
-                        ConversationMatchRow(conv, state.activeKeywords) { onOpenThread(conv.threadId) }
+        // Results: ranked by match count then recency (done in the engine layer);
+        // Spam & Blocked surface under a separator (§6.2).
+        val (filtered, normal) = state.results.partition {
+            it.message.category == "SPAM" || it.message.category == "BLOCKED"
+        }
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = searchListState,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                // §8.5.3: conversations whose contact name / number matches ("mom").
+                if (state.conversationMatches.isNotEmpty()) {
+                    item {
+                        SearchSectionHeader(stringResource(R.string.home_search_section_conversations))
+                    }
+                    itemsIndexed(state.conversationMatches, key = { _, it -> "conv-${it.threadId}" }) { index, conv ->
+                        val rowKey = "conv-${conv.threadId}"
+                        Box(Modifier.searchCascadeEntrance(rowKey, index, alreadyAnimatedKeys, isScrolling)) {
+                            ConversationMatchRow(conv, state.activeKeywords) { onOpenThread(conv.threadId) }
+                        }
+                    }
+                    if (state.results.isNotEmpty()) {
+                        item { SearchSectionHeader(stringResource(R.string.home_search_section_messages)) }
                     }
                 }
-                if (state.results.isNotEmpty()) {
-                    item { SearchSectionHeader(stringResource(R.string.home_search_section_messages)) }
-                }
-            }
-            itemsIndexed(normal, key = { _, it -> it.message.id }) { index, row ->
-                val rowKey = "msg-${row.message.id}"
-                Box(Modifier.searchCascadeEntrance(rowKey, index, alreadyAnimatedKeys, isScrolling)) {
-                    SearchResultRow(row, state.activeKeywords, onOpenResult)
-                }
-            }
-            if (filtered.isNotEmpty()) {
-                item { SearchSectionHeader(stringResource(R.string.home_search_section_spam)) }
-                itemsIndexed(filtered, key = { _, it -> it.message.id }) { index, row ->
-                    val rowKey = "spam-${row.message.id}"
+                itemsIndexed(normal, key = { _, it -> it.message.id }) { index, row ->
+                    val rowKey = "msg-${row.message.id}"
                     Box(Modifier.searchCascadeEntrance(rowKey, index, alreadyAnimatedKeys, isScrolling)) {
                         SearchResultRow(row, state.activeKeywords, onOpenResult)
                     }
                 }
+                if (filtered.isNotEmpty()) {
+                    item { SearchSectionHeader(stringResource(R.string.home_search_section_spam)) }
+                    itemsIndexed(filtered, key = { _, it -> it.message.id }) { index, row ->
+                        val rowKey = "spam-${row.message.id}"
+                        Box(Modifier.searchCascadeEntrance(rowKey, index, alreadyAnimatedKeys, isScrolling)) {
+                            SearchResultRow(row, state.activeKeywords, onOpenResult)
+                        }
+                    }
+                }
             }
+            JumpToTopButton(
+                listState = searchListState,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, bottom = 24.dp),
+                contentDescription = stringResource(R.string.home_back_to_top),
+            )
         }
-        JumpToTopButton(
-            listState = searchListState,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .navigationBarsPadding()
-                .padding(start = 16.dp, bottom = 24.dp),
-            contentDescription = stringResource(R.string.home_back_to_top),
-        )
     }
 }
 

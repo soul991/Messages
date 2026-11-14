@@ -375,6 +375,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Auto-label filter chip: OTP / BANK / DELIVERY / TRAVEL / BILL, or null. */
     val labelFilter = MutableStateFlow<String?>(null)
+    val savedSearches = MutableStateFlow<List<List<String>>>(SavedSearches.top(app))
 
     data class SearchRowUi(
         val message: com.messages.core.db.MessageEntity,
@@ -484,7 +485,24 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** A result was opened — remember this combo as a saved search (§8.5.2). */
     fun recordSearchUse() {
         val terms = searchState.value.activeKeywords
-        if (terms.isNotEmpty()) SavedSearches.record(getApplication(), terms)
+        if (terms.isNotEmpty()) {
+            SavedSearches.record(getApplication(), terms)
+            reloadSavedSearches()
+        }
+    }
+
+    fun clearSearchHistory() {
+        SavedSearches.clear(getApplication())
+        reloadSavedSearches()
+    }
+
+    fun removeSavedSearch(terms: List<String>) {
+        SavedSearches.remove(getApplication(), terms)
+        reloadSavedSearches()
+    }
+
+    fun reloadSavedSearches() {
+        savedSearches.value = SavedSearches.top(getApplication())
     }
 
     fun savedSearches(): List<List<String>> = SavedSearches.top(getApplication())

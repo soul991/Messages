@@ -35,6 +35,21 @@ object SavedSearches {
     fun top(context: Context, n: Int = 6): List<List<String>> =
         load(context).sortedWith(comparator).take(n).map { it.terms }
 
+    /** Clears all saved search history. */
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY).apply()
+    }
+
+    /** Removes a specific search term combination from history. */
+    fun remove(context: Context, terms: List<String>) {
+        val clean = terms.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        if (clean.isEmpty()) return
+        val cleanSorted = clean.sorted()
+        val all = load(context).filterNot { it.terms.map { t -> t.trim().lowercase() }.sorted() == cleanSorted }
+        save(context, all)
+    }
+
     private val comparator =
         compareByDescending<Combo> { it.count }.thenByDescending { it.lastUsed }
 

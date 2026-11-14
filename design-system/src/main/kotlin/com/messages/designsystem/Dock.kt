@@ -132,8 +132,8 @@ fun BottomDock(
     hazeState: HazeState? = null,
 ) {
     val isDark = LocalDarkTheme.current
-    val dockHeight = 62.dp
-    val dockCornerRadius = 31.dp
+    val dockHeight = 64.dp
+    val dockCornerRadius = 32.dp
     val dockShape = RoundedCornerShape(dockCornerRadius)
 
     val tintColor = if (isDark) DesignTokens.Dark.Dock else DesignTokens.Light.Dock
@@ -143,7 +143,7 @@ fun BottomDock(
         HazeStyle(
             backgroundColor = tintColor,
             tints = listOf(HazeTint(tintColor)),
-            blurRadius = 22.dp,
+            blurRadius = 24.dp,
             noiseFactor = 0f,
             fallbackTint = HazeTint(fallbackColor),
         )
@@ -153,10 +153,10 @@ fun BottomDock(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(bottom = 16.dp),
+            .padding(bottom = 20.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // Floating Dock Glass Container (62dp height, 31dp corner radius, wrap content width)
+        // Floating Dock Glass Container (64dp height, 32dp corner radius, wrap content width)
         Box(
             modifier = Modifier
                 .wrapContentWidth()
@@ -188,20 +188,21 @@ fun BottomDock(
                     .fillMaxHeight()
                     .drawWithContent {
                         drawContent()
-                        // Subtle top highlight hairline across top curve
-                        val highlightColor = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.35f)
+                        // Apple-grade specular top highlight hairline across top curve
+                        val highlightColor = if (isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.50f)
+                        val secondaryHighlight = if (isDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.18f)
                         drawLine(
                             brush = Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    highlightColor,
-                                    Color.Transparent,
-                                ),
+                                0.0f to Color.Transparent,
+                                0.15f to secondaryHighlight,
+                                0.5f to highlightColor,
+                                0.85f to secondaryHighlight,
+                                1.0f to Color.Transparent,
                                 startX = 0f,
                                 endX = size.width,
                             ),
-                            start = Offset(x = 24.dp.toPx(), y = 1.dp.toPx()),
-                            end = Offset(x = size.width - 24.dp.toPx(), y = 1.dp.toPx()),
+                            start = Offset(x = 20.dp.toPx(), y = 1.dp.toPx()),
+                            end = Offset(x = size.width - 20.dp.toPx(), y = 1.dp.toPx()),
                             strokeWidth = 1.dp.toPx(),
                         )
                     },
@@ -243,12 +244,12 @@ fun BottomDock(
                         Box(
                             modifier = Modifier
                                 .testTag("dock_${item.key}")
-                                .widthIn(min = 66.dp)
+                                .widthIn(min = 68.dp)
                                 .graphicsLayer {
                                     scaleX = tabScale
                                     scaleY = tabScale
                                 }
-                                .clip(RoundedCornerShape(26.dp))
+                                .clip(RoundedCornerShape(24.dp))
                                 .clickable(
                                     interactionSource = interactionSource,
                                     indication = ripple(
@@ -260,21 +261,23 @@ fun BottomDock(
                                             onItemSelected(item.key)
                                         }
                                     },
-                                )
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Neutral active pill with spring alpha fade
+                            // Neutral active pill with spring alpha fade and subtle hairline border
                             if (pillAlpha > 0.01f) {
+                                val pillBorderColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.04f)
                                 Box(
                                     modifier = Modifier
                                         .matchParentSize()
                                         .graphicsLayer { alpha = pillAlpha }
-                                        .background(MaterialTheme.colorScheme.dockActivePill, RoundedCornerShape(26.dp))
+                                        .background(MaterialTheme.colorScheme.dockActivePill, RoundedCornerShape(24.dp))
+                                        .border(0.5.dp, pillBorderColor, RoundedCornerShape(24.dp))
                                 )
                             }
 
                             Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(1.dp),
                             ) {
@@ -282,7 +285,7 @@ fun BottomDock(
                                     imageVector = if (selected) item.filledIcon else item.outlinedIcon,
                                     contentDescription = item.title,
                                     tint = iconColor,
-                                    modifier = Modifier.size(26.dp),
+                                    modifier = Modifier.size(24.dp),
                                 )
 
                                 Text(
@@ -290,7 +293,7 @@ fun BottomDock(
                                     style = TextStyle(
                                         fontFamily = InterFontFamily,
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         letterSpacing = 0.sp,
                                     ),
                                     color = labelColor,
