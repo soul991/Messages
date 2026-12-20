@@ -240,8 +240,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun markThreadRead(threadId: Long) = viewModelScope.launch {
         try {
-            repo.db.messages().markThreadRead(threadId, Spaces.NORMAL)
-            repo.db.conversations().clearUnread(threadId, Spaces.NORMAL)
+            repo.markThreadRead(threadId, Spaces.NORMAL)
         } catch (t: Throwable) {
             android.util.Log.e("HomeViewModel", "markThreadRead failed", t)
         }
@@ -265,8 +264,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 listOf(category)
             }
             for (cat in categories) {
-                repo.db.messages().markCategoryRead(cat)
-                repo.db.conversations().clearUnreadForCategory(cat)
+                repo.markCategoryRead(cat)
             }
         } catch (t: Throwable) {
             android.util.Log.e("HomeViewModel", "markFolderRead failed", t)
@@ -321,8 +319,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun markThreadsRead(ids: Set<Long>) = viewModelScope.launch {
         try {
             ids.forEach {
-                repo.db.messages().markThreadRead(it, Spaces.NORMAL)
-                repo.db.conversations().clearUnread(it, Spaces.NORMAL)
+                repo.markThreadRead(it, Spaces.NORMAL)
             }
         } catch (t: Throwable) {
             android.util.Log.e("HomeViewModel", "markThreadsRead failed", t)
@@ -417,6 +414,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Auto-label filter chip: OTP / BANK / DELIVERY / TRAVEL / BILL, or null. */
     val labelFilter = MutableStateFlow<String?>(null)
+    val savedSearches = MutableStateFlow<List<List<String>>>(SavedSearches.top(app))
 
     data class SearchRowUi(
         val message: com.messages.core.db.MessageEntity,
@@ -526,7 +524,24 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** A result was opened — remember this combo as a saved search (§8.5.2). */
     fun recordSearchUse() {
         val terms = searchState.value.activeKeywords
-        if (terms.isNotEmpty()) SavedSearches.record(getApplication(), terms)
+        if (terms.isNotEmpty()) {
+            SavedSearches.record(getApplication(), terms)
+            reloadSavedSearches()
+        }
+    }
+
+    fun clearSearchHistory() {
+        SavedSearches.clear(getApplication())
+        reloadSavedSearches()
+    }
+
+    fun removeSavedSearch(terms: List<String>) {
+        SavedSearches.remove(getApplication(), terms)
+        reloadSavedSearches()
+    }
+
+    fun reloadSavedSearches() {
+        savedSearches.value = SavedSearches.top(getApplication())
     }
 
     fun savedSearches(): List<List<String>> = SavedSearches.top(getApplication())

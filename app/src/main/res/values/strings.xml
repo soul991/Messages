@@ -860,6 +860,7 @@
     <string name="home_back_to_top">Back to top</string>
     <string name="home_search_min_length">Type at least 3 characters</string>
     <string name="home_recent_searches">Recent searches</string>
+    <string name="home_clear_search_history">Clear all search history</string>
     <string name="home_search_no_match">No messages match</string>
     <string name="home_search_section_conversations">Conversations</string>
     <string name="home_search_section_messages">Messages</string>
@@ -1365,6 +1366,10 @@
     <string name="channel_fraud_desc">Warnings about dangerous, likely-fraudulent messages</string>
     <string name="channel_spam_name">Spam</string>
     <string name="channel_spam_desc">Silent notifications for filtered spam messages</string>
+    <string name="channel_updates_name">App Updates</string>
+    <string name="channel_updates_desc">Notifications when a new version of Messages is available</string>
+    <string name="channel_download_name">Download Progress</string>
+    <string name="channel_download_desc">Shows download progress when updating the app</string>
     <string name="notif_spam_channel_subtitle">Configure minimal/silent spam alerts</string>
     <string name="notif_system_settings_title">All system notification settings</string>
     <string name="notif_system_settings_desc">Open Android settings for all message channels</string>

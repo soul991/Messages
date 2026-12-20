@@ -164,6 +164,15 @@ interface MessageDao {
     @Query("UPDATE messages SET read = 1 WHERE category = :category AND trashed = 0 AND space = 'NORMAL'")
     suspend fun markCategoryRead(category: String)
 
+    @Query("SELECT DISTINCT threadId FROM messages WHERE category = :category AND space = :space AND trashed = 0")
+    suspend fun threadIdsForCategory(category: String, space: String = Spaces.NORMAL): List<Long>
+
+    @Query("SELECT DISTINCT address FROM messages WHERE category = :category AND space = :space AND trashed = 0")
+    suspend fun addressesForCategory(category: String, space: String = Spaces.NORMAL): List<String>
+
+    @Query("SELECT DISTINCT address FROM messages WHERE threadId = :threadId AND space = :space AND trashed = 0")
+    suspend fun addressesForThread(threadId: Long, space: String = Spaces.NORMAL): List<String>
+
     @Query("UPDATE messages SET starred = :starred WHERE id = :id")
     suspend fun setStarred(id: Long, starred: Boolean)
 
@@ -636,6 +645,12 @@ interface ConversationDao {
     /** Mark-all-read for one folder (Phase 4 item 12) — Home surface. */
     @Query("UPDATE conversations SET unreadCount = 0 WHERE category = :category AND space = 'NORMAL'")
     suspend fun clearUnreadForCategory(category: String)
+
+    @Query("SELECT threadId FROM conversations WHERE category = :category AND space = :space")
+    suspend fun threadIdsForCategory(category: String, space: String = Spaces.NORMAL): List<Long>
+
+    @Query("SELECT address FROM conversations WHERE category = :category AND space = :space")
+    suspend fun addressesForCategory(category: String, space: String = Spaces.NORMAL): List<String>
 
     /**
      * Mark-as-unread (Phase 4 item 13): a UI-level unread marker, exactly like
